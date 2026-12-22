@@ -1,0 +1,1869 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="GaitaLab: roteiro interativo de 4 semanas para aprender gaita diatônica em Dó (C), com treino diário de 15 min, tablaturas com áudio, plano de 30 dias para bend limpo e ilustrações SVG interativas." />
+  <meta name="theme-color" content="#0b1120" />
+  <meta property="og:title" content="GaitaLab — Roteiro de Gaita Diatônica (C)" />
+  <meta property="og:description" content="Aprenda gaita diatônica em C com lições, cronômetro diário, 13 músicas com áudio de referência, bends e guia visual interativo." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f59e0b'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='36' font-weight='bold' fill='%230b1120'%3E%E2%99%AA%3C/text%3E%3C/svg%3E" />
+  <title>GaitaLab — Roteiro de Gaita Diatônica (C)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            amber: {
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0b1120;
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+    }
+    .tab-active {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(217, 119, 6, 0.08));
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fbbf24;
+    }
+    .note-pill {
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .note-pill:hover {
+      transform: translateY(-2px);
+    }
+    .note-pill:active {
+      transform: scale(0.95);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 999px;
+    }
+    /* Toast animation */
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter {
+      animation: slideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Cabeçalho Principal -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-500/20 text-slate-950 font-extrabold text-lg">
+          ♪
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white flex items-center gap-2">
+            GaitaLab
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">
+              Diatônica C
+            </span>
+          </h1>
+          <p class="text-xs text-slate-400 hidden sm:block">Roteiro interativo de blues, técnica, tabs e bend limpo</p>
+        </div>
+      </div>
+
+      <!-- Barra de Progresso Geral Compacta -->
+      <div class="flex items-center gap-3 order-3 w-full sm:w-auto sm:order-2">
+        <div class="flex-1 sm:w-44">
+          <div class="flex justify-between text-[11px] font-medium mb-1">
+            <span class="text-slate-400">Progresso Geral</span>
+            <span id="header-progress-text" class="text-amber-400">0%</span>
+          </div>
+          <div class="h-2 w-full bg-slate-800 rounded-full overflow-hidden">
+            <div id="header-progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ações Rápidas -->
+      <div class="flex items-center gap-2 order-2 sm:order-3">
+        <button id="btn-export" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5" title="Exportar progresso em JSON">
+          <span>Exportar</span>
+        </button>
+        <label class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer flex items-center gap-1.5" title="Importar progresso de arquivo JSON">
+          <span>Importar</span>
+          <input type="file" id="input-import" accept="application/json" class="hidden" />
+        </label>
+        <button id="btn-reset" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 transition" title="Resetar todo o progresso">
+          Resetar
+        </button>
+      </div>
+    </div>
+
+    <!-- Navegação por Abas -->
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 pb-2.5 flex gap-2 overflow-x-auto custom-scroll">
+      <button data-tab="roteiro" class="nav-tab tab-active whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold border border-transparent text-slate-300 hover:text-white hover:bg-slate-900 transition">
+        1. Roteiro 4 Semanas
+      </button>
+      <button data-tab="treino" class="nav-tab whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold border border-transparent text-slate-300 hover:text-white hover:bg-slate-900 transition">
+        2. Treino Diário (15 min)
+      </button>
+      <button data-tab="musicas" class="nav-tab whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold border border-transparent text-slate-300 hover:text-white hover:bg-slate-900 transition">
+        3. Músicas &amp; Tabs
+      </button>
+      <button data-tab="bend" class="nav-tab whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold border border-transparent text-slate-300 hover:text-white hover:bg-slate-900 transition">
+        4. Plano 30 Dias (Bend)
+      </button>
+      <button data-tab="biblioteca" class="nav-tab whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold border border-transparent text-slate-300 hover:text-white hover:bg-slate-900 transition">
+        5. Biblioteca &amp; Lojas
+      </button>
+      <button data-tab="ilustracoes" class="nav-tab whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold border border-amber-500/30 bg-amber-500/10 text-amber-300 hover:text-white hover:bg-amber-500/20 transition flex items-center gap-1.5">
+        <span>✨</span>
+        <span>6. Ilustrações &amp; Guia Visual</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ABA 1: ROTEIRO 4 SEMANAS -->
+    <section id="tab-roteiro" class="tab-panel space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-gradient-to-br from-slate-900 to-slate-900/60 border border-slate-800 rounded-2xl p-6">
+          <h2 class="text-2xl font-bold text-white mb-2">Visão Geral — Da Primeira Nota ao Bend</h2>
+          <p class="text-slate-400 text-sm leading-relaxed mb-4">
+            Aprender gaita diatônica em <strong class="text-amber-400">Dó (C)</strong> exige mais controle de respiração e relaxamento do que força. Marque cada lição e exercício conforme praticar para acompanhar sua evolução.
+          </p>
+          <div class="flex flex-wrap gap-3 text-xs">
+            <span class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300">
+              Concluídas: <strong id="roteiro-done-count" class="text-amber-400">0</strong> / <strong id="roteiro-total-count" class="text-white">0</strong>
+            </span>
+            <span class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300">
+              Sessões diárias: <strong id="overview-sessions-count" class="text-emerald-400">0</strong>
+            </span>
+          </div>
+        </div>
+
+        <!-- Guia Rápido de Tablaturas -->
+        <div class="bg-slate-900 border border-amber-500/20 rounded-2xl p-6">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-3">Guia Rápido de Tablaturas</h3>
+          <ul class="space-y-3 text-sm">
+            <li class="flex items-center gap-3">
+              <span class="w-10 h-8 rounded-lg bg-sky-500/15 border border-sky-500/40 text-sky-300 font-mono font-bold flex items-center justify-center">4</span>
+              <span class="text-slate-300"><strong class="text-white">Número puro:</strong> Sopre no furo 4.</span>
+            </li>
+            <li class="flex items-center gap-3">
+              <span class="w-10 h-8 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-300 font-mono font-bold flex items-center justify-center">-4</span>
+              <span class="text-slate-300"><strong class="text-white">Sinal de menos:</strong> Aspire (puxe o ar).</span>
+            </li>
+            <li class="flex items-center gap-3">
+              <span class="w-10 h-8 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 font-mono font-bold flex items-center justify-center">-4'</span>
+              <span class="text-slate-300"><strong class="text-white">Apóstrofo ('):</strong> Bend (1 semitom por apóstrofo).</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Cards das 4 Semanas -->
+      <div id="weeks-container" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+    </section>
+
+    <!-- ABA 2: TREINO DIÁRIO 15 MIN -->
+    <section id="tab-treino" class="tab-panel hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold text-white">Treino Diário (15 min)</h2>
+          <p class="text-slate-400 text-sm mt-1">Use o cronômetro regressivo de cada bloco. Ao concluir todos os blocos ou registrar a sessão, ela será somada ao seu histórico.</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-center">
+            <div class="text-xs text-slate-400">Sessões Hoje</div>
+            <div id="sessions-today" class="text-xl font-extrabold text-amber-400">0</div>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-center">
+            <div class="text-xs text-slate-400">Total Geral</div>
+            <div id="sessions-total" class="text-xl font-extrabold text-emerald-400">0</div>
+          </div>
+          <button id="btn-complete-session" class="px-4 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition shadow-lg shadow-amber-500/20">
+            + Registrar Sessão
+          </button>
+        </div>
+      </div>
+
+      <div id="daily-blocks-container" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+    </section>
+
+    <!-- ABA 3: MÚSICAS & TABLATURAS -->
+    <section id="tab-musicas" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold text-white">Músicas &amp; Tablaturas (Gaita em C)</h2>
+          <p class="text-slate-400 text-sm">
+            Legenda visual:
+            <span class="text-sky-400 font-semibold">Azul = Soprar</span> &bull;
+            <span class="text-amber-400 font-semibold">Âmbar = Aspirar</span> &bull;
+            <span class="text-rose-400 font-semibold">Rose = Bend</span>
+          </p>
+        </div>
+
+        <!-- Filtros por Dificuldade -->
+        <div id="song-filters" class="flex flex-wrap gap-2">
+          <button data-filter="all" class="song-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 border border-amber-500 transition">
+            Todas (13)
+          </button>
+          <button data-filter="iniciante" class="song-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-700 hover:border-emerald-500/50 transition">
+            Iniciante (5)
+          </button>
+          <button data-filter="intermediario" class="song-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-700 hover:border-amber-500/50 transition">
+            Intermediário (4)
+          </button>
+          <button data-filter="dificil" class="song-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-700 hover:border-rose-500/50 transition">
+            Difícil / Avançado (4)
+          </button>
+        </div>
+      </div>
+
+      <!-- Resumo de Repertório Dominado -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/70 border border-slate-800 rounded-xl px-4 py-2.5 text-xs">
+        <span class="text-slate-400">
+          Repertório dominado: <strong id="songs-mastered-count" class="text-emerald-400">0</strong> / <strong id="songs-total-count" class="text-white">13</strong> músicas
+        </span>
+        <span class="text-slate-500">Clique em <strong class="text-amber-300">Ouvir Referência</strong> em qualquer card para treinar de ouvido via Web Audio API.</span>
+      </div>
+
+      <div id="songs-container" class="space-y-4"></div>
+
+      <!-- Comparativo Puckering vs Tongue Blocking -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 mt-8">
+        <h3 class="text-xl font-bold text-white mb-4">Comparativo Prático: Puckering vs. Tongue Blocking</h3>
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-3 px-4 font-semibold">Critério</th>
+                <th class="py-3 px-4 font-semibold text-sky-400">Puckering (Bico / Lip Pursing)</th>
+                <th class="py-3 px-4 font-semibold text-amber-400">Tongue Blocking (Bloqueio com a Língua)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70 text-slate-300">
+              <tr>
+                <td class="py-3 px-4 font-medium text-white">Como funciona</td>
+                <td class="py-3 px-4">Lábios fecham em torno de 1 furo; o ar passa direto.</td>
+                <td class="py-3 px-4">Boca cobre ~4 furos; a ponta/lateral da língua tapa os furos indesejados.</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-medium text-white">Vantagem principal</td>
+                <td class="py-3 px-4">Aprendizado mais rápido e controle inicial de bends simples.</td>
+                <td class="py-3 px-4">Oitavas, acordes rítmicos, slaps e tongue-switch no Blues.</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-medium text-white">Curva de aprendizado</td>
+                <td class="py-3 px-4">Curta (ideal para as primeiras 2–4 semanas).</td>
+                <td class="py-3 px-4">Média/alta (exige independência da língua).</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-medium text-white">Quando usar</td>
+                <td class="py-3 px-4">Melodias diretas, frases de estudo e primeiros bends no -4.</td>
+                <td class="py-3 px-4">Grooves de trem, acompanhamento de banda e fraseado encorpado.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-4 text-xs text-slate-400 bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+          <strong class="text-amber-400">Regra prática:</strong> comece limpando as notas com <strong>Puckering</strong> para ganhar ouvido e afinação, e introduza o <strong>Tongue Blocking</strong> nos exercícios de ritmo até conseguir alternar entre os dois.
+        </p>
+      </div>
+    </section>
+
+    <!-- ABA 4: PLANO 30 DIAS BEND LIMPO -->
+    <section id="tab-bend" class="tab-panel hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+        <h2 class="text-2xl font-bold text-white mb-2">Plano 30 Dias — Bend Limpo (-4, -2 e -3)</h2>
+        <p class="text-slate-400 text-sm">
+          Ordem recomendada: <strong class="text-white">-4</strong> (mais fácil, 1 semitom) → <strong class="text-white">-2</strong> (controle de garganta, até 2 semitons) → <strong class="text-white">-3</strong> (cirúrgico, até 3 semitons).
+        </p>
+      </div>
+
+      <!-- Afinador / Referência de Áudio Web Audio API -->
+      <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/20 border border-amber-500/30 rounded-2xl p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-lg font-bold text-amber-400 flex items-center gap-2">
+              <span>Referência de Áudio (Web Audio API)</span>
+            </h3>
+            <p class="text-xs text-slate-400">Clique nas notas-alvo para ouvir a afinação exata e treinar seu bend de ouvido.</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="text-slate-400">Duração:</span>
+            <select id="audio-duration" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-slate-200 focus:outline-none focus:border-amber-500">
+              <option value="1.2">1.2s</option>
+              <option value="2.0" selected>2.0s</option>
+              <option value="3.0">3.0s</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="tuner-container"></div>
+      </div>
+
+      <!-- Mapa de Afinação dos Bends -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+        <h3 class="text-lg font-bold text-white mb-4">Mapa de Afinação dos Bends (Gaita em C)</h3>
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-3 px-4 font-semibold">Furo</th>
+                <th class="py-3 px-4 font-semibold">Nota natural</th>
+                <th class="py-3 px-4 font-semibold">Bends disponíveis</th>
+                <th class="py-3 px-4 font-semibold">Referência prática</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70 text-slate-300">
+              <tr>
+                <td class="py-3 px-4 font-mono font-bold text-amber-400">-4</td>
+                <td class="py-3 px-4">Ré (D4)</td>
+                <td class="py-3 px-4 font-mono text-rose-300">-4' (D♭4 / C♯4)</td>
+                <td class="py-3 px-4">Queda curta e limpa; ótimo laboratório inicial.</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-mono font-bold text-amber-400">-2</td>
+                <td class="py-3 px-4">Sol (G3)</td>
+                <td class="py-3 px-4 font-mono text-rose-300">-2' (F♯3), -2'' (F3)</td>
+                <td class="py-3 px-4">O -2'' equivale ao sopro do furo 3 (Fá).</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-mono font-bold text-amber-400">-3</td>
+                <td class="py-3 px-4">Si (B3)</td>
+                <td class="py-3 px-4 font-mono text-rose-300">-3' (B♭3), -3'' (A3), -3''' (A♭3)</td>
+                <td class="py-3 px-4">3 degraus; confira cada semitom no afinador.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Checklist 30 Dias -->
+      <div id="bend-weeks-container" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+    </section>
+
+    <!-- ABA 5: BIBLIOTECA & LOJAS -->
+    <section id="tab-biblioteca" class="tab-panel hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+        <h2 class="text-2xl font-bold text-white mb-2">Biblioteca de Estudo &amp; Lojas Recomendadas</h2>
+        <p class="text-slate-400 text-sm">Acesso direto aos livros essenciais, canais do YouTube, artigos e buscas de gaitas diatônicas em Dó (C) recomendadas para iniciantes.</p>
+      </div>
+
+      <div id="library-container" class="space-y-8"></div>
+    </section>
+
+    <!-- ABA 6: ILUSTRAÇÕES & GUIA VISUAL -->
+    <section id="tab-ilustracoes" class="tab-panel hidden space-y-6">
+      <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/20 border border-amber-500/30 rounded-2xl p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-2xl font-bold text-white flex items-center gap-2">
+              <span>Ilustrações &amp; Guia Visual Interativo</span>
+            </h2>
+            <p class="text-slate-400 text-sm mt-1">
+              Explore os fundamentos físicos e acústicos da gaita diatônica em Dó (C) com diagramas SVG animados e síntese sonora em tempo real.
+            </p>
+          </div>
+          <span class="text-xs font-semibold px-3 py-1.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 self-start sm:self-center">
+            4 Diagramas Interativos
+          </span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <!-- 1. EMPUNHADURA E EFEITO WAH-WAH -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-1">
+              <h3 class="text-lg font-bold text-white">1. Empunhadura &amp; Efeito Wah-Wah</h3>
+              <span id="wah-status-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                Câmara Fechada
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 mb-4">
+              A mão esquerda segura a gaita (furos graves 1–3 à esquerda). A mão direita forma uma "tampa" acústica que abre e fecha para criar o efeito <strong class="text-amber-300">Wah-Wah</strong>.
+            </p>
+          </div>
+
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex items-center justify-center">
+            <svg viewBox="0 0 360 210" class="w-full max-w-sm h-auto" aria-label="Diagrama da empunhadura e efeito wah-wah">
+              <defs>
+                <linearGradient id="harpGrad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#e2e8f0" />
+                  <stop offset="50%" stop-color="#cbd5e1" />
+                  <stop offset="100%" stop-color="#94a3b8" />
+                </linearGradient>
+                <radialGradient id="chamberGrad" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.35" />
+                  <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+
+              <!-- Ondas acústicas (visíveis quando abre) -->
+              <g id="wah-waves" opacity="0.2" style="transition: opacity 0.35s ease, transform 0.35s ease; transform-origin: 210px 105px;">
+                <path d="M235 72 Q265 105 235 138" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round" />
+                <path d="M252 55 Q292 105 252 155" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 4" />
+                <path d="M270 40 Q320 105 270 170" fill="none" stroke="#d97706" stroke-width="1.5" stroke-linecap="round" opacity="0.7" />
+              </g>
+
+              <!-- Câmara acústica -->
+              <circle id="wah-chamber" cx="185" cy="105" r="58" fill="url(#chamberGrad)" style="transition: r 0.35s ease;" />
+
+              <!-- Corpo da gaita (vista superior) -->
+              <rect x="85" y="92" width="145" height="26" rx="6" fill="url(#harpGrad)" stroke="#475569" stroke-width="1.5" />
+              <rect x="89" y="114" width="137" height="6" rx="2" fill="#0f172a" />
+              <!-- Furos indicativos -->
+              <g fill="#f59e0b" font-family="monospace" font-size="7" text-anchor="middle">
+                <text x="102" y="108" fill="#0f172a" font-weight="bold">1 2 3</text>
+                <text x="158" y="108" fill="#0f172a" font-weight="bold">4 5 6 7</text>
+                <text x="210" y="108" fill="#0f172a" font-weight="bold">8 9 10</text>
+              </g>
+
+              <!-- Mão Esquerda (base fixa) -->
+              <path d="M72 80 C55 95 55 120 75 136 L145 152 C162 156 175 148 182 135 L178 122 L95 118 C85 118 82 112 82 105 C82 98 86 92 94 90 L132 88 L128 74 C105 68 85 70 72 80 Z"
+                    fill="#334155" stroke="#64748b" stroke-width="2" />
+              <text x="108" y="175" fill="#94a3b8" font-size="11" font-weight="600" text-anchor="middle">Mão Esq. (fixa)</text>
+
+              <!-- Mão Direita (tampa móvel) -->
+              <g id="wah-right-hand" style="transform-origin: 185px 150px; transform: rotate(0deg); transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);">
+                <path d="M175 145 C195 148 220 135 232 112 C242 92 238 68 218 58 C200 49 178 56 168 70 L172 82 C182 70 198 67 210 74 C222 81 224 98 215 112 C205 128 188 134 172 132 Z"
+                      fill="#f59e0b" fill-opacity="0.28" stroke="#fbbf24" stroke-width="2" />
+                <text x="235" y="48" fill="#fbbf24" font-size="11" font-weight="600" text-anchor="middle">Mão Dir. (móvel)</text>
+              </g>
+
+              <!-- Legenda de fluxo -->
+              <text x="180" y="198" fill="#64748b" font-size="10" text-anchor="middle">Clique em "Animar Wah-Wah" para abrir e fechar a câmara acústica</text>
+            </svg>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-wah-toggle" class="flex-1 px-4 py-2.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition shadow-lg shadow-amber-500/20">
+              Animar Wah-Wah (Abrir / Fechar)
+            </button>
+            <button id="btn-wah-sound" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
+              🔊 Ouvir Efeito
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. PUCKERING VS. TONGUE BLOCKING -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-1">
+              <h3 class="text-lg font-bold text-white">2. Puckering vs. Tongue Blocking</h3>
+              <span id="emb-mode-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                Puckering (1 furo)
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 mb-4">
+              Compare a vedação labial em um único furo (<strong class="text-sky-300">Puckering</strong>) com a cobertura de 4 furos usando a língua (<strong class="text-amber-300">Tongue Blocking</strong>).
+            </p>
+          </div>
+
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex items-center justify-center">
+            <svg viewBox="0 0 360 210" class="w-full max-w-sm h-auto" aria-label="Comparação entre Puckering e Tongue Blocking">
+              <!-- Pente da gaita com 6 furos visíveis (1 a 6) -->
+              <rect x="35" y="75" width="290" height="58" rx="8" fill="#1e293b" stroke="#475569" stroke-width="2" />
+              <!-- Furos -->
+              <g font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">
+                <g id="emb-hole-1"><rect x="50" y="90" width="32" height="28" rx="4" fill="#0f172a" stroke="#334155" /><text x="66" y="108" fill="#94a3b8">1</text></g>
+                <g id="emb-hole-2"><rect x="94" y="90" width="32" height="28" rx="4" fill="#0f172a" stroke="#334155" /><text x="110" y="108" fill="#94a3b8">2</text></g>
+                <g id="emb-hole-3"><rect x="138" y="90" width="32" height="28" rx="4" fill="#0f172a" stroke="#334155" /><text x="154" y="108" fill="#94a3b8">3</text></g>
+                <g id="emb-hole-4"><rect x="182" y="90" width="32" height="28" rx="4" fill="#0f172a" stroke="#334155" /><text x="198" y="108" fill="#94a3b8">4</text></g>
+                <g id="emb-hole-5"><rect x="226" y="90" width="32" height="28" rx="4" fill="#0f172a" stroke="#334155" /><text x="242" y="108" fill="#94a3b8">5</text></g>
+                <g id="emb-hole-6"><rect x="270" y="90" width="32" height="28" rx="4" fill="#0f172a" stroke="#334155" /><text x="286" y="108" fill="#94a3b8">6</text></g>
+              </g>
+
+              <!-- CAMADA PUCKERING -->
+              <g id="svg-layer-puckering" style="transition: opacity 0.3s ease;">
+                <!-- Vedação dos lábios ao redor do furo 4 -->
+                <ellipse cx="198" cy="104" rx="28" ry="26" fill="#0ea5e9" fill-opacity="0.16" stroke="#38bdf8" stroke-width="3" />
+                <rect x="182" y="90" width="32" height="28" rx="4" fill="#38bdf8" fill-opacity="0.32" stroke="#38bdf8" stroke-width="2" />
+                <text x="198" y="108" fill="#f0f9ff" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">4</text>
+                <!-- Rótulos -->
+                <text x="198" y="54" fill="#38bdf8" font-size="12" font-weight="700" text-anchor="middle">Fluxo de ar focado no furo 4</text>
+                <path d="M198 60 L198 84" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" />
+                <text x="180" y="168" fill="#94a3b8" font-size="11" text-anchor="middle">Lábios fecham em torno de <tspan fill="#38bdf8" font-weight="bold">1 único furo</tspan>.</text>
+                <text x="180" y="185" fill="#64748b" font-size="10" text-anchor="middle">Ideal para aprender notas limpas e primeiros bends.</text>
+              </g>
+
+              <!-- CAMADA TONGUE BLOCKING -->
+              <g id="svg-layer-tongue" opacity="0" style="transition: opacity 0.3s ease; pointer-events: none;">
+                <!-- Boca cobrindo 4 furos (1 a 4) -->
+                <rect x="44" y="80" width="176" height="48" rx="24" fill="#f59e0b" fill-opacity="0.12" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="6 4" />
+                <!-- Língua tampando furos 1, 2 e 3 -->
+                <path d="M52 104 C52 88 168 88 168 104 C168 122 145 142 110 142 C75 142 52 122 52 104 Z"
+                      fill="#f43f5e" fill-opacity="0.48" stroke="#fb7185" stroke-width="2" />
+                <text x="110" y="110" fill="#ffe4e6" font-size="10" font-weight="700" text-anchor="middle">LÍNGUA TAPA 1–3</text>
+                <!-- Furo 4 livre -->
+                <rect x="182" y="90" width="32" height="28" rx="4" fill="#fbbf24" fill-opacity="0.35" stroke="#fbbf24" stroke-width="2" />
+                <text x="198" y="108" fill="#fef3c7" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">4</text>
+                <!-- Rótulos -->
+                <text x="132" y="54" fill="#fbbf24" font-size="12" font-weight="700" text-anchor="middle">Boca cobre 4 furos (1–4) • Som sai no canto (4)</text>
+                <path d="M198 62 L198 84" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" />
+                <text x="180" y="168" fill="#94a3b8" font-size="11" text-anchor="middle">Língua bloqueia 3 furos deixando o <tspan fill="#fbbf24" font-weight="bold">canto direito livre</tspan>.</text>
+                <text x="180" y="185" fill="#64748b" font-size="10" text-anchor="middle">Essencial para oitavas, slaps, acordes e groove de Blues.</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-emb-puckering" class="px-3 py-2.5 rounded-xl text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-500/50 transition">
+              Puckering (1 furo)
+            </button>
+            <button id="btn-emb-tongue" class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:border-amber-500/40 transition">
+              Tongue Blocking (4 furos)
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. MECÂNICA DO BEND / POSIÇÃO DA LÍNGUA -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-1">
+              <h3 class="text-lg font-bold text-white">3. Mecânica do Bend (Posição da Língua)</h3>
+              <span id="bend-svg-readout" class="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                Vogal "I" • 293.7 Hz (D4)
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 mb-4">
+              Arraste o controle de <strong class="text-sky-300">"I"</strong> para <strong class="text-rose-300">"U"</strong> para ver a língua recuar, ampliar a cavidade oral e abaixar a afinação do furo <strong class="text-amber-300">-4</strong> em tempo real.
+            </p>
+          </div>
+
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex items-center justify-center">
+            <svg viewBox="0 0 360 200" class="w-full max-w-sm h-auto" aria-label="Corte lateral da mecânica do bend e posição da língua">
+              <!-- Gaita à esquerda -->
+              <rect x="20" y="78" width="54" height="34" rx="5" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" />
+              <rect x="64" y="88" width="10" height="14" fill="#0f172a" />
+              <text x="47" y="99" fill="#0f172a" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">-4</text>
+
+              <!-- Perfil da boca / palato / garganta -->
+              <path d="M74 78 C115 48 210 40 270 68 C298 82 315 110 315 165" fill="none" stroke="#64748b" stroke-width="3" stroke-linecap="round" />
+              <path d="M74 112 C110 132 165 148 245 148 L245 165" fill="none" stroke="#475569" stroke-width="3" stroke-linecap="round" />
+
+              <!-- Rótulo Palato -->
+              <text x="175" y="38" fill="#94a3b8" font-size="10" font-weight="600" text-anchor="middle">Céu da boca (palato)</text>
+
+              <!-- Língua dinâmica (atualizada via JS) -->
+              <path id="bend-tongue-path" d="M98 118 Q150 66 238 116 L244 148 L98 148 Z"
+                    fill="#f43f5e" fill-opacity="0.45" stroke="#fb7185" stroke-width="2.5" style="transition: d 0.08s linear;" />
+
+              <!-- Fluxo de ar aspirado -->
+              <path id="bend-air-path" d="M74 95 Q150 62 288 122" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="6 5" stroke-linecap="round" />
+              <polygon points="78,90 68,95 78,100" fill="#38bdf8" />
+
+              <!-- Indicador visual da vogal -->
+              <text id="bend-vowel-label" x="192" y="136" fill="#fff" font-size="22" font-weight="800" text-anchor="middle">I</text>
+              <text x="180" y="188" fill="#64748b" font-size="10" text-anchor="middle">Língua alta ("I") = Nota natural • Língua recuada ("U") = Bend (-4')</text>
+            </svg>
+          </div>
+
+          <div class="space-y-3">
+            <div class="flex items-center gap-3">
+              <span class="text-xs font-bold text-sky-300 w-6 text-center">I</span>
+              <input id="bend-slider" type="range" min="0" max="100" value="0"
+                class="flex-1 h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-500" />
+              <span class="text-xs font-bold text-rose-300 w-6 text-center">U</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <button id="btn-bend-play" class="flex-1 px-4 py-2 rounded-xl text-xs font-bold bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 transition">
+                🔊 Tocar / Parar Nota Contínua
+              </button>
+              <button id="btn-bend-reset" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+                Zerar ("I")
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. MAPA INTERATIVO DE 10 FUROS (GAITA EM C) -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-1">
+              <h3 class="text-lg font-bold text-white">4. Mapa Interativo — 10 Furos (Gaita em C)</h3>
+              <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                Clique para ouvir
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 mb-4">
+              Toque em qualquer furo para ouvir <strong class="text-sky-300">Sopro</strong> ou <strong class="text-amber-300">Aspiração</strong>. Os furos <strong class="text-rose-300">-2, -3 e -4</strong> possuem destaque para os bends do plano de 30 dias.
+            </p>
+          </div>
+
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 overflow-x-auto custom-scroll">
+            <div id="harp-map-grid" class="grid grid-cols-10 gap-1.5 min-w-[540px]"></div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 bg-slate-950/60 border border-slate-800 rounded-xl px-3 py-2">
+            <div class="flex items-center gap-3">
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500/60 inline-block"></span> Sopro</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500/60 inline-block"></span> Aspirar</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500/60 inline-block"></span> Bend (-2, -3, -4)</span>
+            </div>
+            <span id="harp-map-last-note" class="font-mono text-amber-300 font-semibold">Última: —</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="border-t border-slate-800/80 bg-slate-950 py-6 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <p>GaitaLab &copy; 2026 — Seus dados são salvos localmente no navegador (<code class="text-slate-400">localStorage</code>).</p>
+      <div class="flex items-center gap-4">
+        <button onclick="exportProgress()" class="hover:text-amber-400 transition">Exportar JSON</button>
+        <button onclick="document.getElementById('input-import').click()" class="hover:text-amber-400 transition">Importar JSON</button>
+        <button onclick="confirmReset()" class="hover:text-rose-400 transition">Resetar Progresso</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal de Confirmação de Reset (sem alert/confirm nativo) -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+      <h3 class="text-lg font-bold text-white mb-2">Resetar todo o progresso?</h3>
+      <p class="text-sm text-slate-400 mb-6">Isso apagará todas as lições marcadas, checklist de 30 dias e histórico de sessões diárias. Recomendamos exportar um backup em JSON antes.</p>
+      <div class="flex justify-end gap-2">
+        <button id="btn-cancel-reset" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Cancelar</button>
+        <button id="btn-confirm-reset" class="px-4 py-2 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-500 text-white transition">Sim, resetar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Container de Toasts -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
+
+  <script>
+    // =========================================================================
+    // DADOS DO APLICATIVO
+    // =========================================================================
+
+    const WEEKS_DATA = [
+      {
+        id: 'w1',
+        title: 'Semana 1: Empunhadura, Respiração e Acordes',
+        subtitle: 'Fluxo de ar diafragmático sem tensão',
+        items: [
+          { id: 'w1-l1', label: 'Lição 1 — Empunhadura', desc: 'Mão esquerda segura a gaita (1,2,3 à esquerda). Mão direita cria a câmara acústica.' },
+          { id: 'w1-e1', label: 'Exercício 1 — O Trem', desc: 'Cubra os furos 1, 2 e 3: -123 -123 / 123 123 em fluxo contínuo.' },
+          { id: 'w1-e2', label: 'Exercício 2 — Articulação TA-KA', desc: 'Diga as sílabas TA-KA enquanto aspira e sopra para dar balanço ao trem.' }
+        ]
+      },
+      {
+        id: 'w2',
+        title: 'Semana 2: Nota Limpa (Single Notes)',
+        subtitle: 'Um único furo por vez, sem vazamento',
+        items: [
+          { id: 'w2-l2', label: 'Lição 2 — Embocadura de Bico (Puckering)', desc: 'Gaita fundo na boca, lábios úmidos relaxados e fechamento suave dos cantos.' },
+          { id: 'w2-e1', label: 'Exercício 1 — Escala de Dó Maior', desc: 'Subindo e descendo: 4 -4 5 -5 6 -6 -7 7' },
+          { id: 'w2-e2', label: 'Exercício 2 — Ode à Alegria', desc: '5 5 -5 6 | 6 -5 5 -4 | 4 4 -4 5 | 5 -4 -4' }
+        ]
+      },
+      {
+        id: 'w3',
+        title: 'Semana 3: Ritmo, Expressividade e Efeitos',
+        subtitle: 'Dando vida ao som com mãos e garganta',
+        items: [
+          { id: 'w3-l3', label: 'Lição 3 — Efeito Wah-Wah e Vibrato', desc: 'Use a mão direita como tampa abrindo e fechando sobre a mão esquerda.' },
+          { id: 'w3-e1', label: 'Exercício 1 — Notas Longas com Efeito', desc: 'Aspire -2 ou -4 por 4s abrindo e fechando a mão 1x por segundo.' },
+          { id: 'w3-e2', label: 'Exercício 2 — Riff de Blues Simples', desc: 'Em loop: -2 -3 4 -4 4 -3 -2' }
+        ]
+      },
+      {
+        id: 'w4',
+        title: 'Semana 4: Introdução ao Bend',
+        subtitle: 'O som clássico e chorado do Blues',
+        items: [
+          { id: 'w4-l4', label: 'Lição 4 — A Mecânica do Bend', desc: 'Simule um milkshake grosso no canudo mudando a vogal de I para U/Ô.' },
+          { id: 'w4-e1', label: 'Exercício 1 — Furo -4', desc: 'Toque -4 limpo e recue a língua devagar (iii-uuu) até cair meio tom.' },
+          { id: 'w4-e2', label: 'Exercício 2 — Alternância', desc: 'Em uma única puxada de ar: -4 → -4\' → -4' }
+        ]
+      }
+    ];
+
+    const DAILY_BLOCKS = [
+      { id: 'd1', title: 'Respiração diafragmática e trem', durationSec: 180, desc: 'Sopro e aspiração soltos, sem tensão nos ombros' },
+      { id: 'd2', title: 'Notas limpas / Puckering na escala de C', durationSec: 240, desc: 'Foco nos furos 4, 5 e 6 sem vazamento' },
+      { id: 'd3', title: 'Teste de Tongue Blocking / oitavas ou slaps', durationSec: 180, desc: 'Alternar com o bico mantendo o fluxo de ar' },
+      { id: 'd4', title: '1 música da lista em andamento lento', durationSec: 300, desc: 'Repetir trechos difíceis em loop curto' }
+    ];
+
+    const SONGS_DATA = [
+      // --- INICIANTES (5) ---
+      {
+        id: 's-parabens',
+        title: '1. Parabéns pra Você',
+        level: 'Iniciante',
+        difficulty: 'iniciante',
+        tempoMs: 420,
+        tip: 'Mantenha os lábios relaxados (Puckering) e foque em transições limpas entre os furos 4, 5 e 6 sem vazar som.',
+        lines: [
+          ['4', '4', '-4', '4', '5', '-5'],
+          ['4', '4', '-4', '4', '-6', '5'],
+          ['4', '4', '7', '6', '5', '-5', '-4'],
+          ['-6', '-6', '6', '5', '-5', '5']
+        ]
+      },
+      {
+        id: 's-brilha',
+        title: '2. Brilha, Brilha, Estrelinha',
+        level: 'Iniciante',
+        difficulty: 'iniciante',
+        tempoMs: 420,
+        tip: 'Ótima para treinar o salto direto do furo 4 para o 6 mantendo a afinação estável e respiração leve.',
+        lines: [
+          ['4', '4', '6', '6', '-6', '-6', '6'],
+          ['-5', '-5', '5', '5', '-4', '-4', '4'],
+          ['6', '6', '-5', '-5', '5', '5', '-4'],
+          ['6', '6', '-5', '-5', '5', '5', '-4']
+        ]
+      },
+      {
+        id: 's-asabranca',
+        title: '3. Asa Branca (trecho inicial)',
+        level: 'Iniciante',
+        difficulty: 'iniciante',
+        tempoMs: 400,
+        tip: 'Pratique em andamento lento destacando o balanço rítmico nas notas repetidas do furo 6.',
+        lines: [
+          ['4', '5', '6', '6', '6', '-6', '6', '5'],
+          ['4', '4', '5', '6', '6', '-5', '5', '-4']
+        ]
+      },
+      {
+        id: 's-susanna',
+        title: '4. Oh! Susanna',
+        level: 'Iniciante',
+        difficulty: 'iniciante',
+        tempoMs: 360,
+        tip: 'Evite soprar com força no furo 5 e 6; deixe o ar fluir diretamente do diafragma.',
+        lines: [
+          ['4', '-4', '5', '6', '6', '-6', '6', '5'],
+          ['4', '-4', '5', '5', '-4', '-4']
+        ]
+      },
+      {
+        id: 's-lovemedo',
+        title: '5. Love Me Do (riff principal)',
+        level: 'Iniciante',
+        difficulty: 'iniciante',
+        tempoMs: 360,
+        tip: 'Mantenha o groove constante e use uma leve articulação com a língua (TA) no início do riff.',
+        lines: [
+          ['5', '-4', '4', '-4', '5', '6', '-5', '5', '-4', '4']
+        ]
+      },
+
+      // --- INTERMEDIÁRIAS (4) ---
+      {
+        id: 's-hoochie',
+        title: '6. Hoochie Coochie Man (Muddy Waters)',
+        level: 'Intermediário',
+        difficulty: 'intermediario',
+        tempoMs: 360,
+        tip: '2ª posição (Cross Harp em G). Dê ataque firme nas notas -2 e entre com bend limpo no -3\' para o peso clássico do Blues.',
+        lines: [
+          ['-2', '-2', "-3'", '-2'],
+          ['-2', '-2', "-3'", '-2'],
+          ['-2', '-2', "-3'", '-2', '4', "-3'", '-2']
+        ]
+      },
+      {
+        id: 's-heartofgold',
+        title: '7. Heart of Gold (Neil Young)',
+        level: 'Intermediário',
+        difficulty: 'intermediario',
+        tempoMs: 390,
+        tip: '1ª posição (Dó). Alterne suavemente o acorde inicial (4 5 6) com notas limpas e respiração relaxada no -4 4.',
+        lines: [
+          ['4', '5', '6', '-4', '4'],
+          ['5', '4', '-4', '4'],
+          ['4', '5', '6', '-5', '5', '-4', '4']
+        ]
+      },
+      {
+        id: 's-manishboy',
+        title: "8. Manish Boy / I'm a Man (Groove)",
+        level: 'Intermediário',
+        difficulty: 'intermediario',
+        tempoMs: 380,
+        tip: 'Foque no swing e no tongue slap ao retornar para o -2. Controle o -2\'\' mantendo a garganta aberta para não cortar o som.',
+        lines: [
+          ['-2', "-3'", '4', "-3'", '-2'],
+          ["-2''", '-1', '-2', "-2''", '-1']
+        ]
+      },
+      {
+        id: 's-saints',
+        title: '9. When the Saints Go Marching In (Blues)',
+        level: 'Intermediário',
+        difficulty: 'intermediario',
+        tempoMs: 340,
+        tip: 'Use os bends curtos em -4\' e -3\' como notas de passagem expressivas para dar tempero de Blues à melodia clássica.',
+        lines: [
+          ['4', '5', '-5', '6'],
+          ['4', '5', '-5', '6'],
+          ['4', '5', '-5', '6', '5', '4', '5', "-4'"],
+          ['-4', '-4', '4', '4', '5', '6', '6', '-5', "-3'"]
+        ]
+      },
+
+      // --- DIFÍCEIS / AVANÇADAS (4) ---
+      {
+        id: 's-juke',
+        title: '10. Juke (Little Walter — Riff de Abertura)',
+        level: 'Difícil',
+        difficulty: 'dificil',
+        tempoMs: 260,
+        tip: 'Exige precisão nos bends -2\'\', -3\' e -3\'\' em andamento rápido. No trecho -4 -5 / -4\', mantenha o ar contínuo e leve.',
+        lines: [
+          ["-2''", '-2', "-3'", '4', '-4', '-5', '-4', "-4'"],
+          ["-3''", "-3'", '-2', "-2''", '-1', '-2'],
+          ['-4', '-5', '-4', '-5', "-4'", '-4', "-3'", '-2']
+        ]
+      },
+      {
+        id: 's-whammer',
+        title: '11. Whammer Jammer (Magic Dick — Trem & Arpejo)',
+        level: 'Difícil',
+        difficulty: 'dificil',
+        tempoMs: 210,
+        tip: 'Articulação TA-KA em alta velocidade nos furos graves seguida de saltos limpos para a região aguda sem tensionar os lábios.',
+        lines: [
+          ['-1', '-2', '-3', '-2', '-1', '1', '2', '3'],
+          ['-2', '4', '-4', '5', '6', '-6', '-7', '7'],
+          ['-2', "-3'", '4', '-4', '6', '-5', '5', '-4', '-2']
+        ]
+      },
+      {
+        id: 's-summertime',
+        title: '12. Summertime (Gershwin — Blues/Jazz 2ª Pos.)',
+        level: 'Difícil',
+        difficulty: 'dificil',
+        tempoMs: 420,
+        tip: 'Fraseado lento e expressivo: controle a afinação exata nos degraus -3\', -3\'\', -2\' e -2\'\' sem escorregar entre os semitons.',
+        lines: [
+          ['-4', "-3''", '-4', '-4', '-4', "-3''", '-4', '-4'],
+          ["-3''", '-2', "-2'", "-2''", '-2', "-3'", "-3''"],
+          ['-4', "-4'", "-3'", '-2', "-2''", '-2']
+        ]
+      },
+      {
+        id: 's-blues12',
+        title: '13. Blues em 12 Compassos Completo (Cross Harp)',
+        level: 'Difícil',
+        difficulty: 'dificil',
+        tempoMs: 320,
+        tip: 'Solo guiado em G na gaita em C: compassos I (G) com foco no -2/-3\', IV (C) no -4/-4\' e V (D) resolvendo em -2\'\'.',
+        lines: [
+          ['I (G):', '-2', "-3'", '4', "-3'", '-2', "-2''", '-1', '-2'],
+          ['IV (C):', '4', '-4', "-4'", '-4', '4', "-3'", '-2'],
+          ['V (D):', '-4', '-5', '-4', "-4'", '-4', "-3'", '-2', "-2''", '-2']
+        ]
+      }
+    ];
+
+    // Mapa completo de frequências (Gaita Diatônica em C) para reprodução de referência
+    const TAB_FREQ_MAP = {
+      '1': 261.63, '-1': 293.66,
+      '2': 329.63, '-2': 196.00, "-2'": 185.00, "-2''": 174.61,
+      '3': 392.00, '-3': 246.94, "-3'": 233.08, "-3''": 220.00, "-3'''": 207.65,
+      '4': 523.25, '-4': 293.66, "-4'": 277.18,
+      '5': 659.25, '-5': 698.46,
+      '6': 783.99, '-6': 880.00,
+      '7': 1046.50, '-7': 987.77,
+      '8': 1318.51, '-8': 1174.66,
+      '9': 1567.98, '-9': 1396.91,
+      '10': 2093.00, '-10': 1760.00
+    };
+
+    const TUNER_GROUPS = [
+      {
+        hole: 'Furo -4 (1 semitom)',
+        notes: [
+          { tab: '-4', note: 'D4', freq: 293.66, type: 'natural' },
+          { tab: "-4'", note: 'Db4', freq: 277.18, type: 'bend' }
+        ]
+      },
+      {
+        hole: 'Furo -2 (2 semitons)',
+        notes: [
+          { tab: '-2', note: 'G3', freq: 196.00, type: 'natural' },
+          { tab: "-2'", note: 'F#3', freq: 185.00, type: 'bend' },
+          { tab: "-2''", note: 'F3', freq: 174.61, type: 'bend' }
+        ]
+      },
+      {
+        hole: 'Furo -3 (3 semitons)',
+        notes: [
+          { tab: '-3', note: 'B3', freq: 246.94, type: 'natural' },
+          { tab: "-3'", note: 'Bb3', freq: 233.08, type: 'bend' },
+          { tab: "-3''", note: 'A3', freq: 220.00, type: 'bend' },
+          { tab: "-3'''", note: 'Ab3', freq: 207.65, type: 'bend' }
+        ]
+      }
+    ];
+
+    const BEND_WEEKS = [
+      {
+        id: 'bw1',
+        title: 'Semana 1 (Dias 1–7): Furo -4',
+        subtitle: '1 semitom limpo sem engasgar',
+        items: [
+          { id: 'bw1-1', label: 'Sustentar -4 natural por 3s com ombros soltos' },
+          { id: 'bw1-2', label: 'Fazer glide iii → uuu até cair meio tom (-4\')' },
+          { id: 'bw1-3', label: 'Sirenes curtas: -4 → -4\' → -4 na mesma aspiração' },
+          { id: 'bw1-4', label: 'Critério: acertar -4\' (±10 cents) em 7/10 tentativas' }
+        ]
+      },
+      {
+        id: 'bw2',
+        title: 'Semana 2 (Dias 8–14): Furo -2',
+        subtitle: 'Controle de pressão (1 e 2 semitons)',
+        items: [
+          { id: 'bw2-1', label: 'Comparar sopro 3 (F) com aspiração -2 (G)' },
+          { id: 'bw2-2', label: 'Descer -2 → -2\' (F#) e segurar por 2s' },
+          { id: 'bw2-3', label: 'Descer -2\' → -2\'\' (F) com garganta aberta' },
+          { id: 'bw2-4', label: 'Critério: sustentar -2\' e -2\'\' sem perder volume' }
+        ]
+      },
+      {
+        id: 'bw3',
+        title: 'Semana 3 (Dias 15–22): Furo -3',
+        subtitle: 'Escada de 3 semitons (-3\', -3\'\', -3\'\'\')',
+        items: [
+          { id: 'bw3-1', label: 'Tocar -3 (B) limpo como nota âncora' },
+          { id: 'bw3-2', label: 'Praticar 1º degrau (-3\' — Bb) com recuo mínimo' },
+          { id: 'bw3-3', label: 'Isolar 3º degrau (-3\'\'\' — Ab) no afinador' },
+          { id: 'bw3-4', label: 'Encaixar 2º degrau (-3\'\' — A) em sequência limpa' }
+        ]
+      },
+      {
+        id: 'bw4',
+        title: 'Semana 4 (Dias 23–30): Integração',
+        subtitle: 'Ataque direto, vibrato e fraseado de Blues',
+        items: [
+          { id: 'bw4-1', label: 'Escada cruzada (-4, -3, -2) com metrônomo 60–75 BPM' },
+          { id: 'bw4-2', label: 'Ataque direto já no bend sem "pescar" a nota natural' },
+          { id: 'bw4-3', label: 'Frase em loop: -2 → -2\'\' → -3\' → -4 → -4\' → -4' },
+          { id: 'bw4-4', label: 'Gravar 1 minuto no celular para checar afinação' }
+        ]
+      }
+    ];
+
+    const LIBRARY_DATA = [
+      {
+        category: 'Livros Essenciais',
+        items: [
+          {
+            title: 'Blues Harmonica for Dummies',
+            author: 'Winslow Yerxa',
+            desc: 'Considerado a bíblia moderna da gaita diatônica: anatomia, bends, teoria e improvisação.',
+            url: 'https://www.amazon.com.br/s?k=Blues+Harmonica+for+Dummies',
+            cta: 'Buscar na Amazon'
+          },
+          {
+            title: 'Harmonica For Dummies',
+            author: 'Winslow Yerxa',
+            desc: 'Fundamentos gerais para tocar além do Blues (Pop, Folk, Rock e Country).',
+            url: 'https://www.amazon.com.br/s?k=Harmonica+For+Dummies',
+            cta: 'Buscar na Amazon'
+          },
+          {
+            title: 'O Método de Gaita Diatônica',
+            author: 'Flávio Guimarães',
+            desc: 'Referência clássica em português criada pelo gaitista do Blues Etílicos.',
+            url: 'https://www.google.com/search?q=O+Metodo+de+Gaita+Diatonica+Flavio+Guimaraes',
+            cta: 'Pesquisar livro'
+          }
+        ]
+      },
+      {
+        category: 'Vídeos & Canais no YouTube',
+        items: [
+          {
+            title: 'Adam Gussow (Modern Blues Harmonica)',
+            author: 'Em Inglês',
+            desc: 'Aulas clássicas sobre embocadura, ritmo de trem, bends e fraseado de Blues.',
+            url: 'https://www.youtube.com/results?search_query=Adam+Gussow+beginning+blues+harmonica',
+            cta: 'Abrir no YouTube'
+          },
+          {
+            title: 'Tomlin Harmonica School',
+            author: 'Em Inglês',
+            desc: 'Vídeos modernos com tablaturas animadas na tela para acompanhar notas limpas.',
+            url: 'https://www.youtube.com/results?search_query=Tomlin+Harmonica+School+beginner',
+            cta: 'Abrir no YouTube'
+          },
+          {
+            title: 'Gaita na Prática / Aulas em Português',
+            author: 'Em Português',
+            desc: 'Dicas diretas de empunhadura, trem e como destravar o bend no furo -4.',
+            url: 'https://www.youtube.com/results?search_query=aula+gaita+diatonica+iniciantes+bend+furo+4',
+            cta: 'Abrir no YouTube'
+          }
+        ]
+      },
+      {
+        category: 'Lojas & Gaitas Recomendadas (Afinação C)',
+        items: [
+          {
+            title: 'Hohner Special 20 (C)',
+            author: 'Pente de plástico ABS',
+            desc: 'Uma das melhores opções para iniciantes e profissionais: vedação excelente e conforto nos lábios.',
+            url: 'https://www.mercadolivre.com.br/jm/search?as_word=gaita+hohner+special+20+C',
+            cta: 'Ver no Mercado Livre'
+          },
+          {
+            title: 'Hohner Marine Band 1896 (C)',
+            author: 'Pente de madeira',
+            desc: 'O som clássico e quente do Blues tradicional desde 1896.',
+            url: 'https://www.mercadolivre.com.br/jm/search?as_word=gaita+hohner+marine+band+C',
+            cta: 'Ver no Mercado Livre'
+          },
+          {
+            title: 'Harmonica.com — Tablaturas',
+            author: 'Acervo Gratuito',
+            desc: 'Grande coleção online de tablaturas gratuitas para treinar novas músicas.',
+            url: 'https://www.harmonica.com/tabs/',
+            cta: 'Acessar site'
+          }
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = 'gaitalab_state_v1';
+
+    function getTodayStr() {
+      const d = new Date();
+      return d.toISOString().slice(0, 10);
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      const colorMap = {
+        success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+        warning: 'bg-amber-950/95 border-amber-500/50 text-amber-200',
+        error: 'bg-rose-950/95 border-rose-500/50 text-rose-200',
+        info: 'bg-slate-900/95 border-slate-700 text-slate-200'
+      };
+      toast.className = `toast-enter px-4 py-2.5 rounded-xl border text-xs font-semibold shadow-xl backdrop-blur-md ${colorMap[type] || colorMap.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 2800);
+    }
+
+    // Navegação por abas
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('tab-active'));
+        btn.classList.add('tab-active');
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+          panel.classList.toggle('hidden', panel.id !== `tab-${target}`);
+        });
+      });
+    });
+
+    function defaultState() {
+      return {
+        checked: {},
+        dailyChecked: {},
+        masteredSongs: {},
+        sessions: [] // array de strings 'YYYY-MM-DD'
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return {
+          checked: parsed.checked || {},
+          dailyChecked: parsed.dailyChecked || {},
+          masteredSongs: parsed.masteredSongs || {},
+          sessions: Array.isArray(parsed.sessions) ? parsed.sessions : []
+        };
+      } catch (e) {
+        return defaultState();
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateGlobalProgress();
+    }
+
+    // =========================================================================
+    // RENDERIZAÇÃO: ABA 3 (MÚSICAS & TABLATURAS COM FILTRO E ÁUDIO)
+    // =========================================================================
+    let currentSongFilter = 'all';
+    let activeSongTimers = [];
+
+    function stopActiveSongPlayback() {
+      activeSongTimers.forEach(id => clearTimeout(id));
+      activeSongTimers = [];
+    }
+
+    function playSongReference(song) {
+      stopActiveSongPlayback();
+      const notes = song.lines.flat().filter(tok => TAB_FREQ_MAP[tok]);
+      if (!notes.length) return;
+      const stepMs = song.tempoMs || 360;
+      showToast(`Tocando referência: ${song.title}`, 'warning');
+
+      notes.forEach((tok, idx) => {
+        const timerId = setTimeout(() => {
+          playTone(TAB_FREQ_MAP[tok], (stepMs * 0.85) / 1000);
+        }, idx * stepMs);
+        activeSongTimers.push(timerId);
+      });
+    }
+
+    function getDifficultyBadge(difficulty, level) {
+      if (difficulty === 'iniciante') {
+        return `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">${level}</span>`;
+      }
+      if (difficulty === 'intermediario') {
+        return `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/40">${level}</span>`;
+      }
+      return `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/40">${level}</span>`;
+    }
+
+    function renderSongs() {
+      const container = document.getElementById('songs-container');
+      const filtered = currentSongFilter === 'all'
+        ? SONGS_DATA
+        : SONGS_DATA.filter(s => s.difficulty === currentSongFilter);
+
+      // Atualiza contadores de repertório
+      const masteredCount = SONGS_DATA.filter(s => state.masteredSongs[s.id]).length;
+      const masteredEl = document.getElementById('songs-mastered-count');
+      const totalEl = document.getElementById('songs-total-count');
+      if (masteredEl) masteredEl.textContent = masteredCount;
+      if (totalEl) totalEl.textContent = SONGS_DATA.length;
+
+      container.innerHTML = filtered.map(song => {
+        const isMastered = !!state.masteredSongs[song.id];
+        return `
+          <div class="bg-slate-900 border ${isMastered ? 'border-emerald-500/40' : 'border-slate-800'} rounded-2xl p-5 transition">
+            <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h3 class="text-base sm:text-lg font-bold ${isMastered ? 'text-emerald-300' : 'text-white'}">${song.title}</h3>
+                ${getDifficultyBadge(song.difficulty, song.level)}
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button data-play-song="${song.id}" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 transition flex items-center gap-1.5">
+                  <span>🔊</span>
+                  <span>Ouvir Referência</span>
+                </button>
+                <label class="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer border transition ${
+                  isMastered
+                    ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                    : 'bg-slate-950/60 border-slate-700 text-slate-300 hover:border-slate-600'
+                }">
+                  <input type="checkbox" data-master-song="${song.id}" ${isMastered ? 'checked' : ''}
+                    class="w-3.5 h-3.5 rounded accent-emerald-500 cursor-pointer" />
+                  <span>Música dominada</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="space-y-3 mb-4">
+              ${song.lines.map(line => `
+                <div class="flex flex-wrap gap-2 items-center">
+                  ${line.map(n => {
+                    const isLabel = n.includes(':');
+                    if (isLabel) {
+                      return `<span class="text-xs font-bold text-slate-400 mr-1 min-w-[52px]">${n}</span>`;
+                    }
+                    const isBend = n.includes("'");
+                    const isDraw = n.startsWith('-');
+                    let pillClasses = 'bg-sky-500/15 border-sky-500/40 text-sky-300';
+                    let titleText = 'Soprar';
+                    if (isBend) {
+                      pillClasses = 'bg-rose-500/15 border-rose-500/40 text-rose-300';
+                      titleText = 'Bend (aspirado)';
+                    } else if (isDraw) {
+                      pillClasses = 'bg-amber-500/15 border-amber-500/40 text-amber-300';
+                      titleText = 'Aspirar';
+                    }
+                    return `
+                      <span class="min-w-[40px] px-2 h-10 rounded-xl font-mono font-bold text-sm flex items-center justify-center border ${pillClasses}" title="${titleText}">
+                        ${n}
+                      </span>
+                    `;
+                  }).join('')}
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl px-3.5 py-2.5 text-xs text-slate-300 leading-relaxed">
+              <strong class="text-amber-400">Dica Técnica:</strong> ${song.tip}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Listeners de áudio de referência
+      container.querySelectorAll('button[data-play-song]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const song = SONGS_DATA.find(s => s.id === btn.dataset.playSong);
+          if (song) playSongReference(song);
+        });
+      });
+
+      // Listeners de "Música dominada"
+      container.querySelectorAll('input[data-master-song]').forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          state.masteredSongs[e.target.dataset.masterSong] = e.target.checked;
+          saveState();
+          renderSongs();
+          if (e.target.checked) {
+            showToast('Música marcada como dominada!', 'success');
+          }
+        });
+      });
+    }
+
+    // Listeners dos botões de filtro por dificuldade
+    document.querySelectorAll('.song-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentSongFilter = btn.dataset.filter;
+        document.querySelectorAll('.song-filter-btn').forEach(b => {
+          const active = b.dataset.filter === currentSongFilter;
+          b.className = active
+            ? 'song-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 border border-amber-500 transition'
+            : 'song-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-700 hover:border-amber-500/50 transition';
+        });
+        renderSongs();
+      });
+    });
+
+    // =========================================================================
+    // RENDERIZAÇÃO: ABA 1 (ROTEIRO 4 SEMANAS)
+    // =========================================================================
+    function renderWeeks() {
+      const container = document.getElementById('weeks-container');
+      container.innerHTML = WEEKS_DATA.map(week => {
+        const doneCount = week.items.filter(i => state.checked[i.id]).length;
+        const pct = Math.round((doneCount / week.items.length) * 100);
+        return `
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-1">
+                <h3 class="font-bold text-white text-base">${week.title}</h3>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-amber-400 shrink-0">${pct}%</span>
+              </div>
+              <p class="text-xs text-slate-400 mb-4">${week.subtitle}</p>
+              <div class="space-y-2.5">
+                ${week.items.map(item => {
+                  const isChecked = !!state.checked[item.id];
+                  return `
+                    <label class="flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition ${
+                      isChecked
+                        ? 'bg-amber-500/10 border-amber-500/30'
+                        : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
+                    }">
+                      <input type="checkbox" data-check-id="${item.id}" ${isChecked ? 'checked' : ''}
+                        class="mt-0.5 w-4 h-4 rounded accent-amber-500 cursor-pointer shrink-0" />
+                      <div class="text-xs">
+                        <div class="font-semibold ${isChecked ? 'text-amber-300 line-through opacity-90' : 'text-slate-100'}">${item.label}</div>
+                        <div class="text-slate-400 mt-0.5 leading-relaxed">${item.desc}</div>
+                      </div>
+                    </label>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+            <div class="mt-4 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('input[data-check-id]').forEach(input => {
+        input.addEventListener('change', (e) => {
+          state.checked[e.target.dataset.checkId] = e.target.checked;
+          saveState();
+          renderWeeks();
+        });
+      });
+    }
+
+    // =========================================================================
+    // RENDERIZAÇÃO: ABA 2 (TREINO DIÁRIO + CRONÔMETROS)
+    // =========================================================================
+    const timers = {};
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60).toString().padStart(2, '0');
+      const s = (sec % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function renderDailyBlocks() {
+      const container = document.getElementById('daily-blocks-container');
+      container.innerHTML = DAILY_BLOCKS.map(block => {
+        if (!timers[block.id]) {
+          timers[block.id] = { remaining: block.durationSec, interval: null, running: false };
+        }
+        const t = timers[block.id];
+        const isChecked = !!state.dailyChecked[block.id];
+        return `
+          <div class="bg-slate-900 border ${isChecked ? 'border-emerald-500/40' : 'border-slate-800'} rounded-2xl p-5 flex flex-col justify-between gap-4">
+            <div class="flex items-start gap-3">
+              <input type="checkbox" data-daily-id="${block.id}" ${isChecked ? 'checked' : ''}
+                class="mt-1 w-4 h-4 rounded accent-emerald-500 cursor-pointer shrink-0" />
+              <div>
+                <h3 class="font-bold text-white text-sm sm:text-base ${isChecked ? 'line-through text-emerald-300' : ''}">${block.title}</h3>
+                <p class="text-xs text-slate-400 mt-0.5">${block.desc}</p>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+              <span id="timer-display-${block.id}" class="font-mono text-2xl font-extrabold tracking-wider ${t.running ? 'text-amber-400' : 'text-slate-200'}">
+                ${formatTime(t.remaining)}
+              </span>
+              <div class="flex items-center gap-2">
+                <button data-timer-toggle="${block.id}" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                  t.running
+                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                    : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                }">
+                  ${t.running ? 'Pausar' : 'Iniciar'}
+                </button>
+                <button data-timer-reset="${block.id}" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+                  Reiniciar
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('input[data-daily-id]').forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          state.dailyChecked[e.target.dataset.dailyId] = e.target.checked;
+          saveState();
+          renderDailyBlocks();
+        });
+      });
+
+      container.querySelectorAll('button[data-timer-toggle]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.timerToggle;
+          const t = timers[id];
+          if (t.running) {
+            clearInterval(t.interval);
+            t.running = false;
+          } else {
+            t.running = true;
+            t.interval = setInterval(() => {
+              if (t.remaining > 0) {
+                t.remaining -= 1;
+                const disp = document.getElementById(`timer-display-${id}`);
+                if (disp) disp.textContent = formatTime(t.remaining);
+              } else {
+                clearInterval(t.interval);
+                t.running = false;
+                state.dailyChecked[id] = true;
+                saveState();
+                playBeep();
+                showToast('Bloco concluído! Excelente treino.', 'success');
+                renderDailyBlocks();
+              }
+            }, 1000);
+          }
+          renderDailyBlocks();
+        });
+      });
+
+      container.querySelectorAll('button[data-timer-reset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.timerReset;
+          const block = DAILY_BLOCKS.find(b => b.id === id);
+          clearInterval(timers[id].interval);
+          timers[id].running = false;
+          timers[id].remaining = block.durationSec;
+          renderDailyBlocks();
+        });
+      });
+    }
+
+    document.getElementById('btn-complete-session').addEventListener('click', () => {
+      state.sessions.push(getTodayStr());
+      saveState();
+      updateSessionCounters();
+      showToast('Sessão diária registrada com sucesso!', 'success');
+    });
+
+    function updateSessionCounters() {
+      const today = getTodayStr();
+      const todayCount = state.sessions.filter(d => d === today).length;
+      document.getElementById('sessions-today').textContent = todayCount;
+      document.getElementById('sessions-total').textContent = state.sessions.length;
+      document.getElementById('overview-sessions-count').textContent = state.sessions.length;
+    }
+
+    // =========================================================================
+    // WEB AUDIO API (REFERÊNCIA DE BEND)
+    // =========================================================================
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration = 2.0) {
+      const ctx = getAudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      // Onda triangular suave para lembrar som de gaita
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+
+      gain.gain.setValueAtTime(0.001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.28, ctx.currentTime + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + duration + 0.05);
+    }
+
+    function playBeep() {
+      playTone(587.33, 0.35);
+      setTimeout(() => playTone(880, 0.5), 220);
+    }
+
+    function renderTuner() {
+      const container = document.getElementById('tuner-container');
+      container.innerHTML = TUNER_GROUPS.map(group => `
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3">${group.hole}</div>
+          <div class="flex flex-wrap gap-2">
+            ${group.notes.map(n => `
+              <button data-freq="${n.freq}" data-label="${n.tab} (${n.note})"
+                class="note-pill flex-1 min-w-[72px] px-3 py-2.5 rounded-xl border text-center ${
+                  n.type === 'natural'
+                    ? 'bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25'
+                    : 'bg-rose-500/15 border-rose-500/40 text-rose-300 hover:bg-rose-500/25'
+                }">
+                <div class="font-mono font-extrabold text-base">${n.tab}</div>
+                <div class="text-[11px] opacity-80">${n.note}</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('button[data-freq]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const freq = parseFloat(btn.dataset.freq);
+          const dur = parseFloat(document.getElementById('audio-duration').value) || 2.0;
+          playTone(freq, dur);
+          showToast(`Tocando nota de referência: ${btn.dataset.label}`, 'warning');
+        });
+      });
+    }
+
+    // =========================================================================
+    // RENDERIZAÇÃO: ABA 4 (CHECKLIST 30 DIAS BEND)
+    // =========================================================================
+    function renderBendWeeks() {
+      const container = document.getElementById('bend-weeks-container');
+      container.innerHTML = BEND_WEEKS.map(week => {
+        const doneCount = week.items.filter(i => state.checked[i.id]).length;
+        const pct = Math.round((doneCount / week.items.length) * 100);
+        return `
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-1">
+                <h3 class="font-bold text-white text-base">${week.title}</h3>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-amber-400 shrink-0">${pct}%</span>
+              </div>
+              <p class="text-xs text-slate-400 mb-4">${week.subtitle}</p>
+              <div class="space-y-2">
+                ${week.items.map(item => {
+                  const isChecked = !!state.checked[item.id];
+                  return `
+                    <label class="flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition ${
+                      isChecked
+                        ? 'bg-amber-500/10 border-amber-500/30'
+                        : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
+                    }">
+                      <input type="checkbox" data-bend-id="${item.id}" ${isChecked ? 'checked' : ''}
+                        class="mt-0.5 w-4 h-4 rounded accent-amber-500 cursor-pointer shrink-0" />
+                      <span class="text-xs leading-relaxed ${isChecked ? 'text-amber-300 line-through opacity-90' : 'text-slate-200'}">${item.label}</span>
+                    </label>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+            <div class="mt-4 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('input[data-bend-id]').forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          state.checked[e.target.dataset.bendId] = e.target.checked;
+          saveState();
+          renderBendWeeks();
+        });
+      });
+    }
+
+    // =========================================================================
+    // RENDERIZAÇÃO: ABA 5 (BIBLIOTECA & LOJAS)
+    // =========================================================================
+    function renderLibrary() {
+      const container = document.getElementById('library-container');
+      container.innerHTML = LIBRARY_DATA.map(cat => `
+        <div>
+          <h3 class="text-lg font-bold text-amber-400 mb-3 flex items-center gap-2">
+            <span>${cat.category}</span>
+          </h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${cat.items.map(item => `
+              <div class="bg-slate-900 border border-slate-800 hover:border-amber-500/40 rounded-2xl p-5 flex flex-col justify-between transition">
+                <div>
+                  <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">${item.author}</div>
+                  <h4 class="text-base font-bold text-white mb-2">${item.title}</h4>
+                  <p class="text-xs text-slate-400 leading-relaxed mb-4">${item.desc}</p>
+                </div>
+                <a href="${item.url}" target="_blank" rel="noopener noreferrer"
+                  class="inline-flex items-center justify-center gap-2 w-full px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-amber-500 text-slate-200 hover:text-slate-950 border border-slate-700 hover:border-amber-500 transition">
+                  <span>${item.cta}</span>
+                  <span>↗</span>
+                </a>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // PROGRESSO GLOBAL
+    // =========================================================================
+    function updateGlobalProgress() {
+      const allRoteiroIds = WEEKS_DATA.flatMap(w => w.items.map(i => i.id));
+      const allBendIds = BEND_WEEKS.flatMap(w => w.items.map(i => i.id));
+      const totalIds = [...allRoteiroIds, ...allBendIds];
+
+      const doneRoteiro = allRoteiroIds.filter(id => state.checked[id]).length;
+      const doneTotal = totalIds.filter(id => state.checked[id]).length;
+      const pct = totalIds.length ? Math.round((doneTotal / totalIds.length) * 100) : 0;
+
+      document.getElementById('header-progress-text').textContent = `${pct}%`;
+      document.getElementById('header-progress-bar').style.width = `${pct}%`;
+      document.getElementById('roteiro-done-count').textContent = doneRoteiro;
+      document.getElementById('roteiro-total-count').textContent = allRoteiroIds.length;
+    }
+
+    // =========================================================================
+    // EXPORTAR / IMPORTAR / RESETAR
+    // =========================================================================
+    function exportProgress() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `gaitalab-progresso-${getTodayStr()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON exportado!', 'success');
+    }
+
+    document.getElementById('btn-export').addEventListener('click', exportProgress);
+
+    document.getElementById('input-import').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          state = {
+            checked: parsed.checked || {},
+            dailyChecked: parsed.dailyChecked || {},
+            masteredSongs: parsed.masteredSongs || {},
+            sessions: Array.isArray(parsed.sessions) ? parsed.sessions : []
+          };
+          saveState();
+          renderAll();
+          showToast('Progresso importado com sucesso!', 'success');
+        } catch (err) {
+          showToast('Arquivo JSON inválido.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    const resetModal = document.getElementById('reset-modal');
+    function confirmReset() {
+      resetModal.classList.remove('hidden');
+      resetModal.classList.add('flex');
+    }
+    function closeResetModal() {
+      resetModal.classList.add('hidden');
+      resetModal.classList.remove('flex');
+    }
+    document.getElementById('btn-reset').addEventListener('click', confirmReset);
+    document.getElementById('btn-cancel-reset').addEventListener('click', closeResetModal);
+    document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+      state = defaultState();
+      saveState();
+      renderAll();
+      closeResetModal();
+      showToast('Progresso resetado.', 'info');
+    });
+
+    // =========================================================================
+    // INICIALIZAÇÃO
+    // =========================================================================
+    const HARP_MAP_10 = [
+      { hole: 1, blow: 'C4', blowFreq: 261.63, draw: 'D4', drawFreq: 293.66, hasBend: false },
+      { hole: 2, blow: 'E4', blowFreq: 329.63, draw: 'G3', drawFreq: 196.00, hasBend: true, bendLabel: "-2', -2''" },
+      { hole: 3, blow: 'G4', blowFreq: 392.00, draw: 'B3', drawFreq: 246.94, hasBend: true, bendLabel: "-3', -3'', -3'''" },
+      { hole: 4, blow: 'C5', blowFreq: 523.25, draw: 'D4', drawFreq: 293.66, hasBend: true, bendLabel: "-4'" },
+      { hole: 5, blow: 'E5', blowFreq: 659.25, draw: 'F5', drawFreq: 698.46, hasBend: false },
+      { hole: 6, blow: 'G5', blowFreq: 783.99, draw: 'A5', drawFreq: 880.00, hasBend: false },
+      { hole: 7, blow: 'C6', blowFreq: 1046.50, draw: 'B5', drawFreq: 987.77, hasBend: false },
+      { hole: 8, blow: 'E6', blowFreq: 1318.51, draw: 'D6', drawFreq: 1174.66, hasBend: false },
+      { hole: 9, blow: 'G6', blowFreq: 1567.98, draw: 'F6', drawFreq: 1396.91, hasBend: false },
+      { hole: 10, blow: 'C7', blowFreq: 2093.00, draw: 'A6', drawFreq: 1760.00, hasBend: false }
+    ];
+
+    function initIllustrations() {
+      // 1) Wah-Wah interativo
+      let wahOpen = false;
+      const rightHand = document.getElementById('wah-right-hand');
+      const wahWaves = document.getElementById('wah-waves');
+      const wahChamber = document.getElementById('wah-chamber');
+      const wahBadge = document.getElementById('wah-status-badge');
+
+      document.getElementById('btn-wah-toggle').addEventListener('click', () => {
+        wahOpen = !wahOpen;
+        rightHand.style.transform = wahOpen ? 'rotate(38deg)' : 'rotate(0deg)';
+        wahWaves.style.opacity = wahOpen ? '1' : '0.2';
+        wahWaves.style.transform = wahOpen ? 'scale(1.08)' : 'scale(0.95)';
+        wahChamber.setAttribute('r', wahOpen ? '76' : '58');
+        wahBadge.textContent = wahOpen ? 'Câmara Aberta (Brilhante)' : 'Câmara Fechada (Abafada)';
+      });
+
+      document.getElementById('btn-wah-sound').addEventListener('click', () => {
+        const ctx = getAudioCtx();
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(196.0, ctx.currentTime); // -2 (G3)
+        filter.type = 'lowpass';
+        filter.Q.setValueAtTime(4.5, ctx.currentTime);
+        filter.frequency.setValueAtTime(320, ctx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(1800, ctx.currentTime + 0.45);
+        filter.frequency.exponentialRampToValueAtTime(320, ctx.currentTime + 0.9);
+        gain.gain.setValueAtTime(0.001, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.22, ctx.currentTime + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.0);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 1.05);
+        showToast('Reproduzindo efeito Wah-Wah no furo -2!', 'warning');
+      });
+
+      // 2) Puckering vs Tongue Blocking
+      const layerPuck = document.getElementById('svg-layer-puckering');
+      const layerTongue = document.getElementById('svg-layer-tongue');
+      const btnPuck = document.getElementById('btn-emb-puckering');
+      const btnTongue = document.getElementById('btn-emb-tongue');
+      const embBadge = document.getElementById('emb-mode-badge');
+
+      function setEmbMode(mode) {
+        const isPuck = mode === 'puckering';
+        layerPuck.style.opacity = isPuck ? '1' : '0';
+        layerTongue.style.opacity = isPuck ? '0' : '1';
+        embBadge.textContent = isPuck ? 'Puckering (1 furo)' : 'Tongue Blocking (4 furos)';
+        embBadge.className = isPuck
+          ? 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30'
+          : 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        btnPuck.className = isPuck
+          ? 'px-3 py-2.5 rounded-xl text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-500/50 transition'
+          : 'px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:border-sky-500/40 transition';
+        btnTongue.className = !isPuck
+          ? 'px-3 py-2.5 rounded-xl text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50 transition'
+          : 'px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:border-amber-500/40 transition';
+      }
+
+      btnPuck.addEventListener('click', () => setEmbMode('puckering'));
+      btnTongue.addEventListener('click', () => setEmbMode('tongue'));
+
+      // 3) Mecânica do Bend (Slider I -> U + Web Audio API contínuo)
+      const bendSlider = document.getElementById('bend-slider');
+      const tonguePath = document.getElementById('bend-tongue-path');
+      const airPath = document.getElementById('bend-air-path');
+      const vowelLabel = document.getElementById('bend-vowel-label');
+      const bendReadout = document.getElementById('bend-svg-readout');
+      const btnBendPlay = document.getElementById('btn-bend-play');
+      const btnBendReset = document.getElementById('btn-bend-reset');
+
+      let bendOsc = null;
+      let bendGain = null;
+
+      function updateBendVisual(val) {
+        const t = val / 100; // 0 = I (D4 293.66Hz), 1 = U (Db4 277.18Hz)
+        const freq = 293.66 - (293.66 - 277.18) * t;
+        const cpX = 150 + t * 72; // língua recua para trás
+        const cpY = 66 + t * 34;  // dorso abaixa
+        tonguePath.setAttribute('d', `M${98 + t * 18} 118 Q${cpX} ${cpY} ${238 + t * 12} 116 L244 148 L98 148 Z`);
+        airPath.setAttribute('d', `M74 95 Q${148 + t * 22} ${62 + t * 18} 288 122`);
+
+        const vowel = t < 0.35 ? 'I' : t < 0.7 ? 'Ô' : 'U';
+        const noteName = t < 0.5 ? 'D4' : "Db4 (-4')";
+        vowelLabel.textContent = vowel;
+        bendReadout.textContent = `Vogal "${vowel}" • ${freq.toFixed(1)} Hz (${noteName})`;
+
+        if (bendOsc && audioCtx) {
+          bendOsc.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.03);
+        }
+      }
+
+      bendSlider.addEventListener('input', (e) => updateBendVisual(parseFloat(e.target.value)));
+      btnBendReset.addEventListener('click', () => {
+        bendSlider.value = 0;
+        updateBendVisual(0);
+      });
+
+      btnBendPlay.addEventListener('click', () => {
+        if (bendOsc) {
+          bendGain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.08);
+          bendOsc.stop(audioCtx.currentTime + 0.1);
+          bendOsc = null;
+          bendGain = null;
+          btnBendPlay.textContent = '🔊 Tocar / Parar Nota Contínua';
+          return;
+        }
+        const ctx = getAudioCtx();
+        bendOsc = ctx.createOscillator();
+        bendGain = ctx.createGain();
+        bendOsc.type = 'triangle';
+        const t = parseFloat(bendSlider.value) / 100;
+        bendOsc.frequency.setValueAtTime(293.66 - (293.66 - 277.18) * t, ctx.currentTime);
+        bendGain.gain.setValueAtTime(0.001, ctx.currentTime);
+        bendGain.gain.exponentialRampToValueAtTime(0.24, ctx.currentTime + 0.08);
+        bendOsc.connect(bendGain);
+        bendGain.connect(ctx.destination);
+        bendOsc.start();
+        btnBendPlay.textContent = '⏹ Parar Nota Contínua';
+      });
+
+      // 4) Mapa de 10 furos da gaita em C
+      const mapGrid = document.getElementById('harp-map-grid');
+      const lastNoteEl = document.getElementById('harp-map-last-note');
+
+      mapGrid.innerHTML = HARP_MAP_10.map(item => `
+        <div class="flex flex-col items-center gap-1.5">
+          <button data-map-freq="${item.blowFreq}" data-map-label="Sopro ${item.hole} (${item.blow})"
+            class="note-pill w-full py-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 text-[10px] font-mono font-bold transition">
+            ${item.blow}
+          </button>
+          <div class="w-full py-2 rounded-md text-center font-mono font-extrabold text-xs border ${
+            item.hasBend
+              ? 'bg-rose-500/20 border-rose-500/50 text-rose-300'
+              : 'bg-slate-800 border-slate-700 text-white'
+          }" title="${item.hasBend ? 'Bends disponíveis: ' + item.bendLabel : 'Furo ' + item.hole}">
+            ${item.hole}
+          </div>
+          <button data-map-freq="${item.drawFreq}" data-map-label="Aspirar -${item.hole} (${item.draw}${item.hasBend ? ' • Bend: ' + item.bendLabel : ''})"
+            class="note-pill w-full py-2 rounded-lg text-[10px] font-mono font-bold border transition ${
+              item.hasBend
+                ? 'bg-rose-500/15 hover:bg-rose-500/30 border-rose-500/40 text-rose-300'
+                : 'bg-amber-500/15 hover:bg-amber-500/30 border-amber-500/40 text-amber-300'
+            }">
+            ${item.draw}
+          </button>
+        </div>
+      `).join('');
+
+      mapGrid.querySelectorAll('button[data-map-freq]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const freq = parseFloat(btn.dataset.mapFreq);
+          playTone(freq, 0.9);
+          lastNoteEl.textContent = `Última: ${btn.dataset.mapLabel}`;
+        });
+      });
+    }
+
+    function renderAll() {
+      renderWeeks();
+      renderDailyBlocks();
+      renderSongs();
+      renderTuner();
+      renderBendWeeks();
+      renderLibrary();
+      updateSessionCounters();
+      updateGlobalProgress();
+    }
+
+    renderAll();
+    initIllustrations();
+  </script>
+</body>
+</html>
